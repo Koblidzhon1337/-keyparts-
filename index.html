@@ -163,8 +163,8 @@ button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:au
     }
   }
   function renderCard(p, stale) {
-    const image = safeUrl(p.imageUrl);
-    const link = safeUrl(p.productUrl);
+    const image = safeUrl(p.imageUrl || p.image);
+    const link = safeUrl(p.productUrl || p.url);
     const marketplace = p.marketplace || "Маркетплейс";
     const attributes = p.attributes && typeof p.attributes === "object"
       ? Object.entries(p.attributes).filter(([,v]) => v !== null && v !== "").slice(0,5)
@@ -250,8 +250,19 @@ button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:au
         }
         return;
       }
-      const products = Array.isArray(data.products) ? data.products : [];
-      putCache(query, data);
+      const rawProducts = Array.isArray(data.products)
+  ? data.products
+  : (Array.isArray(data.results) ? data.results : []);
+
+const products = rawProducts.map(p => ({
+  ...p,
+  imageUrl: p.imageUrl || p.image || null,
+  productUrl: p.productUrl || p.url || null,
+  updatedAt: p.updatedAt || data.updatedAt || null,
+}));
+
+data.products = products;
+putCache(query, data);
       activeFilter = "all"; updateFilterButtons();
       render(products, false, data.note || "");
       const statuses = Array.isArray(data.sources) ? data.sources
