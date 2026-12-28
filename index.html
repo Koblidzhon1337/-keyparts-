@@ -199,6 +199,45 @@ button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1180px;margin:au
     $("#resultMeta").textContent = currentProducts.length
       ? `${filtered.length} из ${currentProducts.length} · ${stale ? "сохранённые результаты" : "получено сейчас"}`
       : (extraMessage || "Нет результатов");
+    async function loadProductImages() {
+  const cards = [...document.querySelectorAll("#results .card")];
+
+  for (const card of cards.slice(0, 6)) {
+    const link = card.querySelector("a.open");
+    const photo = card.querySelector(".photo");
+
+    if (!link || !photo || photo.dataset.loaded) continue;
+
+    photo.dataset.loaded = "true";
+
+    try {
+      const response = await fetch(
+        apiBase + "/api/product?url=" + encodeURIComponent(link.href)
+      );
+
+      const data = await response.json();
+
+      const imageUrl = data.product?.images?.[0];
+
+      if (!data.ok || !imageUrl) continue;
+
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.alt = "Фотография товара";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+
+      img.onerror = () => img.remove();
+
+      const placeholder = photo.querySelector(".noimg");
+      if (placeholder) placeholder.remove();
+
+      photo.prepend(img);
+
+    } catch (error) {
+      console.error("Ошибка загрузки фотографии:", error);
+    }
+  }
   }
   function showMessage(title, message) {
     $("#filters").hidden = true;
